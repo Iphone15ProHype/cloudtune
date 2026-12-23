@@ -24,6 +24,18 @@ iOS 15 or later · iPhone and iPad · first public release
 | 🎚 **Sound** | Equalizer, dynamic volume and smooth transitions between songs |
 | 🎤 **Lyrics** | Lyrics on the Now Playing screen, in a few styles |
 
+## Phone and PC, connected
+
+The exclusive part: the iPhone app and Cloudtune for Windows work together over your own Wi-Fi.
+
+- **Finds your PC by itself.** No codes or addresses. You approve the phone once on the PC.
+- **See what's playing** on the other device.
+- **Control it** both ways: play, pause, skip, seek, or start a song over there.
+- **Move the music** between devices. It keeps playing until the other one has picked it up.
+- **Change the sound remotely:** equalizer, Dynamic volume (every song at the same loudness) and transitions.
+
+This needs the Windows app, which is under heavy reconstruction and has no download yet.
+
 ## Install
 
 The app isn't on the App Store, so you sideload it.
