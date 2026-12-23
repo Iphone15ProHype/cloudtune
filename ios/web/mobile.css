@@ -1,0 +1,497 @@
+/* Cloudtune for iPhone: phone layout (html.ct-mobile, set by mobile.js). The desktop theme's layout
+   is driven by --ct-top/--ct-side/--ct-gap/--ct-player, so most of this is choosing those for a
+   phone: no sidebar (it becomes the Library sheet), full-bleed content, a mini player above a tab bar. */
+html.ct-mobile {
+  --ct-top: 52px; --ct-side: 0px; --ct-gap: 0px;
+  --ct-tabs: 56px; --ct-mini: 58px;
+  --ct-player: calc(var(--ct-tabs) + var(--ct-mini) + 10px);
+}
+html.ct-mobile:not(.ct-has-player) { --ct-player: var(--ct-tabs); }
+html.ct-mobile body { -webkit-user-select: none; user-select: none; }
+html.ct-mobile :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
+
+/* ---- Header: just search, full width; the account menu stays on the right ---- */
+html.ct-mobile header.header .header__inner { padding: 0 10px !important; gap: 8px; }
+html.ct-mobile .header__left { display: none !important; }
+html.ct-mobile .header__middle { flex: 1 1 auto !important; min-width: 0; }
+html.ct-mobile .header__middle > .header__search, html.ct-mobile .headerSearch { width: 100% !important; max-width: none !important; flex: 1 1 auto !important; }
+html.ct-mobile .headerSearch__input { width: 100% !important; height: 38px !important; padding: 0 12px 0 40px !important; color: var(--ct-text) !important; cursor: text; font-size: 16px !important; }
+html.ct-mobile .headerSearch__input::placeholder { color: var(--ct-mute) !important; }
+html.ct-mobile .headerSearch__submit { left: 12px !important; transform: translateY(-50%) !important; }
+html.ct-mobile .header__right { gap: 2px; }
+html.ct-mobile .header__right > :not(.header__userNav):not(.header__loginMenu):not(.header__navMenu) { display: none !important; }
+html.ct-mobile .header__navMenu > li:not(:has(.header__userNavButton, .header__userNavUsernameButton, [class*="userNav"])) { display: none !important; }
+html.ct-mobile .header__loginMenu { display: flex; gap: 6px; }
+html.ct-mobile .header__loginMenu :is(button, a) { height: 34px !important; padding: 0 12px !important; font-size: 13px !important; white-space: nowrap; }
+html.ct-mobile .header__loginMenu > :nth-child(n+3), html.ct-mobile .header__loginMenu [class*="signup"], html.ct-mobile .header__loginMenu [class*="Signup"] { display: none !important; }
+html.ct-mobile .ct-signin-help, html.ct-mobile .header__right > button:not([class]) { display: none !important; }
+html.ct-mobile.ct-search-open .header__right { display: none !important; }
+
+/* ---- Content: full-bleed between header and the bottom bars ---- */
+html.ct-mobile #app > .l-container.l-content {
+  border-radius: 0 !important; padding: 12px 14px 28px !important;
+  left: 0 !important; right: 0 !important;
+  -webkit-overflow-scrolling: touch;
+}
+html.ct-mobile #ct-ambient { inset: 0 !important; }
+
+/* ---- Bottom tab bar ---- */
+#ct-tabs { display: none; }
+html.ct-mobile #ct-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000; height: var(--ct-tabs);
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch;
+  background: color-mix(in srgb, var(--ct-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+  border-top: 1px solid color-mix(in srgb, var(--ct-text) 7%, transparent);
+  font-family: var(--ct-font);
+}
+html.ct-mobile #ct-tabs > * {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: none; border: 0; padding: 0; margin: 0; color: var(--ct-mute); text-decoration: none !important;
+  font: 600 10.5px/1 var(--ct-font); letter-spacing: .01em; -webkit-tap-highlight-color: transparent;
+}
+html.ct-mobile #ct-tabs svg { width: 25px; height: 25px; fill: currentColor; }
+html.ct-mobile #ct-tabs svg.i-on { display: none; }
+html.ct-mobile #ct-tabs .on { color: var(--ct-text); }
+html.ct-mobile #ct-tabs > *:active { transform: scale(.92); }
+html.ct-np-open #ct-tabs { transform: translateY(110%); }
+html.ct-mobile #ct-tabs { transition: transform .4s var(--ct-ease); }
+
+/* ---- Library: the sidebar as a full-screen sheet ---- */
+html.ct-mobile #ct-sidebar { display: none !important; }
+html.ct-mobile.ct-lib-open #ct-sidebar {
+  display: flex !important; position: fixed !important; z-index: 2500;
+  top: var(--ct-top) !important; left: 0 !important; right: 0 !important; bottom: var(--ct-player) !important; width: auto !important;
+  padding: 8px 10px 0; background: var(--ct-bg); animation: ct-sheet-up .3s var(--ct-ease) both;
+}
+@keyframes ct-sheet-up { from { opacity: 0; transform: translateY(24px); } }
+html.ct-mobile #ct-sidebar .ct-nav { display: none !important; }
+html.ct-mobile #ct-sidebar .ct-lib { flex: 1; min-height: 0; display: flex; flex-direction: column; background: transparent !important; padding: 0 !important; }
+html.ct-mobile #ct-sidebar .ct-lib-title { pointer-events: none; font-size: 22px !important; }
+html.ct-mobile #ct-sidebar .ct-lib-title svg { display: none; }
+html.ct-mobile #ct-sidebar .ct-lib-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
+html.ct-mobile #ct-sidebar .ct-item { min-height: 60px; }
+html.ct-mobile #ct-sidebar .ct-chips button { height: 34px; padding: 0 14px; font-size: 13px; }
+html.ct-mobile #ct-sidebar .ct-lib-search input { font-size: 16px; }
+
+/* ---- Mini player ---- */
+html.ct-mobile .playControls {
+  left: 8px !important; right: 8px !important; width: auto !important;
+  bottom: calc(var(--ct-tabs) + 6px) !important; height: var(--ct-mini) !important; z-index: 2900 !important;
+}
+html.ct-mobile .playControls__inner {
+  height: var(--ct-mini) !important; border-radius: 12px !important; overflow: hidden !important;
+  background: color-mix(in srgb, var(--ct-hi) 94%, transparent) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: 0 8px 28px rgba(0,0,0,.45) !important;
+}
+html.ct-mobile .playControls__wrapper { padding: 0 4px 0 8px !important; }
+html.ct-mobile .playControls__elements {
+  grid-template-columns: minmax(0, 1fr) auto auto !important; grid-template-rows: var(--ct-mini) !important;
+  column-gap: 0 !important; align-content: stretch !important;
+}
+html.ct-mobile .playControls__soundBadge { grid-column: 1 !important; grid-row: 1 !important; max-width: none !important; }
+html.ct-mobile .playControls__play { grid-column: 2 !important; grid-row: 1 !important; }
+html.ct-mobile .playControls__next { grid-column: 3 !important; grid-row: 1 !important; }
+html.ct-mobile :is(.playControls__play, .playControls__next) { width: 46px !important; height: 46px !important; display: grid !important; place-items: center; margin: 0 !important; }
+html.ct-mobile .playControls :is(.playControls__prev, .playControls__shuffle, .playControls__repeat, .playControls__volume, .playControls__castControl, .playControls__queue, .ct-np-btn, .ct-lyr-btn, .ct-vol-btn, .ct-eq-btn, .ct-dl-btn, .playbackSoundBadge__actions) { display: none !important; }
+html.ct-mobile .playbackSoundBadge { gap: 10px; }
+html.ct-mobile .playbackSoundBadge__avatar, html.ct-mobile .playbackSoundBadge__avatar :is(.image, .sc-artwork) { width: 42px !important; height: 42px !important; border-radius: 7px !important; }
+html.ct-mobile .playbackSoundBadge__titleContextContainer { min-width: 0; }
+html.ct-mobile .playbackSoundBadge :is(a, span) { pointer-events: none; }
+/* The timeline is a thin progress line along the bottom of the mini player. */
+html.ct-mobile .playControls__timeline {
+  position: absolute !important; left: 10px !important; right: 10px !important; bottom: 0 !important; top: auto !important;
+  width: auto !important; height: 3px !important; margin: 0 !important; padding: 0 !important; pointer-events: none;
+  grid-column: auto !important; grid-row: auto !important;
+}
+html.ct-mobile .playControls__timeline :is(.playbackTimeline__timePassed, .playbackTimeline__duration) { display: none !important; }
+html.ct-mobile .playControls__timeline :is(.playbackTimeline, .playbackTimeline__progressWrapper, .playbackTimeline__progressBackground) { width: 100% !important; height: 3px !important; margin: 0 !important; padding: 0 !important; }
+html.ct-mobile .playControls__timeline .playbackTimeline__progressHandle { display: none !important; }
+
+/* ---- Now Playing: full screen, one column ---- */
+html.ct-mobile #ct-np .ct-np-top { height: 52px; padding: 0 8px; }
+html.ct-mobile #ct-np .ct-np-main { display: flex !important; flex-direction: column; padding: 4px 22px 18px !important; gap: 0 !important; overflow-y: auto; }
+html.ct-mobile #ct-np .ct-np-left { --art: min(calc(100vw - 44px), 44vh) !important; width: 100% !important; max-width: none !important; gap: 14px !important; }
+html.ct-mobile #ct-np .ct-np-art { margin: 4px auto 6px !important; }
+html.ct-mobile #ct-np :is(.ct-np-info, .ct-np-progress, .ct-np-controls, .ct-np-more) { width: min(calc(100vw - 44px), 420px) !important; }
+html.ct-mobile #ct-np .ct-np-title { font-size: 22px !important; }
+html.ct-mobile #ct-np .ct-np-artist { font-size: 15px !important; }
+html.ct-mobile #ct-np .ct-np-bar { height: 28px !important; touch-action: none; }
+html.ct-mobile #ct-np .ct-np-controls { justify-content: space-between !important; gap: 0 !important; margin-top: 4px; }
+html.ct-mobile #ct-np .ct-np-controls .ct-icon-btn { width: 52px !important; height: 52px !important; }
+html.ct-mobile #ct-np .ct-np-controls .ct-icon-btn svg { width: 28px !important; height: 28px !important; }
+html.ct-mobile #ct-np .ct-np-play { width: 72px !important; height: 72px !important; }
+html.ct-mobile #ct-np .ct-np-more { display: flex; justify-content: space-around; gap: 6px; margin-top: 18px; }
+#ct-np .ct-np-more { display: none; }
+html.ct-mobile #ct-np .ct-np-x {
+  margin: 0 !important; grid-column: auto !important; grid-row: auto !important; justify-self: auto !important; flex: 1 1 0;
+  position: relative; display: flex !important; flex-direction: column; align-items: center; gap: 6px;
+  width: auto !important; height: auto !important; min-width: 84px; padding: 10px 8px !important; border-radius: 12px !important;
+  background: rgba(255,255,255,.08) !important; color: rgba(255,255,255,.85) !important; border: 0; font: 600 11.5px var(--ct-font);
+}
+html.ct-mobile #ct-np .ct-np-x svg { width: 24px !important; height: 24px !important; }
+html.ct-mobile #ct-np .ct-np-x.on { color: var(--ct-accent) !important; background: color-mix(in srgb, var(--ct-accent) 16%, transparent) !important; }
+
+/* ---- Popovers become bottom sheets ---- */
+html.ct-mobile #ct-eq {
+  position: fixed !important; left: 8px !important; right: 8px !important; bottom: 8px !important; top: auto !important;
+  width: auto !important; max-width: none !important; z-index: 7000 !important; padding: 18px 16px 16px !important; border-radius: 18px !important;
+}
+html.ct-mobile #ct-eq .ct-eq-presets button { height: 34px; padding: 0 14px; font-size: 13px; }
+html.ct-mobile #ct-eq input[type=range]::-webkit-slider-thumb { width: 24px; height: 24px; }
+html.ct-mobile #ct-eq .ct-eq-bands { padding-top: 14px; }
+html.ct-mobile #ct-settings { place-items: stretch !important; }
+html.ct-mobile #ct-settings .ct-modal {
+  width: 100vw !important; max-width: none !important; height: 100% !important; max-height: none !important; border-radius: 0 !important;
+}
+html.ct-mobile #ct-toast, html.ct-mobile .ct-toast { bottom: calc(var(--ct-player) + 12px) !important; left: 12px !important; right: 12px !important; max-width: none !important; transform: none !important; }
+
+/* ---- Touch: SoundCloud hides play buttons and actions until hover, which phones don't have ---- */
+html.ct-mobile :is(.sound__coverArt, .playableTile__artwork, .audibleTile__artwork, .soundBadge__artwork, .compactTrackListItem) :is(.playButton, .sc-button-play, [class*="playButton"]) { opacity: 1 !important; visibility: visible !important; }
+html.ct-mobile :is(.soundActions, .sound__soundActions, .soundBadge__actions, .playableTile__actions, .audibleTile__actions, .compactTrackListItem__actions, .trackItem__actions) { opacity: 1 !important; visibility: visible !important; }
+html.ct-mobile :is(.sc-button, button, a) { -webkit-touch-callout: none; }
+html.ct-mobile .sc-button-small { min-height: 30px; }
+
+/* ---- SoundCloud's desktop page layouts, stacked into one column ---- */
+html.ct-mobile .l-content :is(.l-fixed-fluid, .l-fluid-fixed, .l-fixed-left, .l-fixed-top, .l-main, .l-sidebar-left, .l-sidebar-right, .l-listen-wrapper, .l-about-main, .l-about-left, .l-about-right, .l-about-rows, .l-about-top, .l-vertical-bar, .l-user-main, .l-inner-fullwidth, .l-collection, .l-playlist) {
+  position: static !important; float: none !important; width: auto !important; min-width: 0 !important; max-width: none !important;
+  margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; left: auto !important; right: auto !important;
+}
+html.ct-mobile .l-content .l-sidebar-right { display: none !important; }
+html.ct-mobile .l-content .l-fixed-top { height: auto !important; }
+html.ct-mobile .l-content .l-fixed-left { height: auto !important; }
+html.ct-mobile .l-content .searchTitle { width: auto !important; padding: 4px 0 !important; }
+html.ct-mobile .l-content .searchTitle__text { width: auto !important; padding: 0 !important; font-size: 22px !important; white-space: normal; }
+/* Search filters: a scrolling chip row */
+html.ct-mobile .searchOptions, html.ct-mobile .searchOptions__scrollable { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; }
+html.ct-mobile .searchOptions__navigation, html.ct-mobile .searchOptions ul { display: flex !important; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 4px 0 10px !important; margin: 0 !important; scrollbar-width: none; }
+html.ct-mobile .searchOptions :is(li, .g-nav-item) { flex: none; margin: 0 !important; }
+html.ct-mobile .searchOptions :is(a, .g-nav-link) { height: 34px !important; padding: 0 14px !important; display: flex !important; align-items: center; white-space: nowrap; border-radius: 500px !important; font-size: 13px !important; }
+html.ct-mobile .searchOptions :is(.searchOptions__filters, .searchOptions__results, .searchOptions__count, .searchOptions__refine, .searchOptions__filterGroup) { display: none !important; }
+/* Heroes (track, playlist, profile) */
+html.ct-mobile .fullHero, html.ct-mobile .l-listen-hero, html.ct-mobile .l-user-hero { height: auto !important; min-height: 0 !important; margin: 0 -14px !important; }
+html.ct-mobile .fullHero__foreground { position: relative !important; display: flex !important; flex-direction: column-reverse; gap: 14px; padding: 18px 14px !important; height: auto !important; }
+html.ct-mobile .fullHero__artwork { position: static !important; transform: none !important; width: min(64vw, 240px) !important; height: min(64vw, 240px) !important; margin: 0 auto !important; }
+html.ct-mobile .fullHero__artwork :is(.image, .sc-artwork, span) { width: 100% !important; height: 100% !important; }
+html.ct-mobile .fullHero__playerArea, html.ct-mobile .fullHero__info, html.ct-mobile .fullHero__title { position: static !important; width: auto !important; max-width: none !important; left: auto !important; right: auto !important; margin: 0 !important; padding: 0 !important; }
+html.ct-mobile .fullHero__waveform, html.ct-mobile .fullHero .waveform { display: none !important; }
+html.ct-mobile .profileHeader { height: auto !important; min-height: 200px; }
+html.ct-mobile .profileHeader__info { position: relative !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; padding: 80px 14px 16px !important; display: flex; align-items: flex-end; gap: 14px; }
+html.ct-mobile .profileHeader__info .userAvatarBadge, html.ct-mobile .profileHeader__info .image__full { width: 96px !important; height: 96px !important; flex: none; }
+html.ct-mobile .profileHeaderInfo__content { min-width: 0; }
+html.ct-mobile .profileHeaderInfo__userName { font-size: 22px !important; }
+/* Profile tabs and buttons */
+html.ct-mobile .userInfoBar { display: flex !important; flex-direction: column; height: auto !important; padding: 8px 0 !important; }
+html.ct-mobile .userInfoBar__tabs { width: auto !important; overflow-x: auto; scrollbar-width: none; }
+html.ct-mobile .userInfoBar__tabs ul { display: flex !important; flex-wrap: nowrap; }
+html.ct-mobile .userInfoBar__tabs li { flex: none; }
+html.ct-mobile .userInfoBar__buttons { position: static !important; width: auto !important; height: auto !important; display: flex; gap: 6px; padding: 8px 0 0 !important; }
+/* Lists */
+html.ct-mobile .soundList__item, html.ct-mobile .searchList__item { margin-bottom: 14px !important; }
+html.ct-mobile .l-content .sound__body { display: flex !important; align-items: flex-start; gap: 12px; padding: 0 !important; margin: 0 !important; }
+html.ct-mobile .l-content .sound__artwork { position: static !important; float: none !important; flex: none; margin: 0 !important; width: 72px !important; height: 72px !important; }
+html.ct-mobile .l-content .sound__artwork :is(.image, .sc-artwork, .sound__coverArt) { width: 72px !important; height: 72px !important; }
+html.ct-mobile .l-content .sound__content { flex: 1 1 auto; min-width: 0; margin: 0 !important; padding: 0 !important; }
+html.ct-mobile .l-content .sound__header { padding: 0 !important; }
+html.ct-mobile .l-content .soundTitle__titleContainer { padding-left: 0 !important; }
+html.ct-mobile .l-content .userItem { align-items: center; }
+html.ct-mobile .l-content .userItem__coverArt, html.ct-mobile .l-content .userItem__coverArt :is(.image, .sc-artwork) { width: 64px !important; height: 64px !important; flex: none; }
+html.ct-mobile .l-content .userItem .sc-media-content { flex: 1; min-width: 0; }
+html.ct-mobile .l-content .userItem__details { display: none !important; }
+html.ct-mobile .l-content .searchItem { padding: 8px 0 !important; }
+html.ct-mobile .sound__waveform, html.ct-mobile .sound__footer .commentForm { display: none !important; }
+html.ct-mobile .soundTitle__titleContainer, html.ct-mobile .soundTitle__usernameTitleContainer { min-width: 0; }
+html.ct-mobile .soundTitle__title { white-space: normal !important; }
+html.ct-mobile .soundTitle__tagContainer, html.ct-mobile .soundTitle__additionalContainer { display: none !important; }
+/* Carousels scroll sideways under the finger */
+html.ct-mobile .l-content :is(.tileGallery, .carousel, .lazyLoadingList__list.sc-list-nostyle.sc-clearfix) { -webkit-overflow-scrolling: touch; }
+/* Dialogs sized to the screen */
+html.ct-mobile :is(.modal__modal, .dialog, .modal .modal__modal) { width: auto !important; max-width: calc(100vw - 16px) !important; left: 8px !important; right: 8px !important; margin: 0 auto !important; box-sizing: border-box; }
+html.ct-mobile .modal__modal { top: 40px !important; }
+html.ct-mobile .dropdownMenu, html.ct-mobile .moreActions { max-width: calc(100vw - 16px) !important; }
+html.ct-mobile .moreActions__button, html.ct-mobile .dropdownMenu a, html.ct-mobile .linkMenu__item a { min-height: 40px; display: flex !important; align-items: center; }
+/* ---- Settings: section tabs scroll across the top, the pane fills the screen ---- */
+html.ct-mobile #ct-settings .ct-modal { display: flex !important; flex-direction: column !important; grid-template-columns: none !important; }
+html.ct-mobile #ct-settings .ct-rail {
+  flex-direction: row !important; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; flex: none;
+  padding: 12px 56px 10px 12px !important; scrollbar-width: none; width: auto !important;
+}
+html.ct-mobile #ct-settings .ct-rail h2 { display: none; }
+html.ct-mobile #ct-settings .ct-rail button { flex: none; width: auto !important; height: 36px !important; padding: 0 14px !important; gap: 8px !important; border-radius: 500px !important; white-space: nowrap; }
+html.ct-mobile #ct-settings .ct-rail button svg { width: 18px; height: 18px; }
+html.ct-mobile #ct-settings .ct-rail > :not(h2):not(button) { display: none !important; }
+html.ct-mobile #ct-settings .ct-pane { flex: 1; min-height: 0; width: auto !important; padding: 4px 16px 40px !important; -webkit-overflow-scrolling: touch; }
+html.ct-mobile #ct-settings .ct-close { display: none !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-themes, .ct-bgs) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-row, .ct-share) { flex-wrap: wrap; }
+html.ct-mobile #ct-settings .ct-pane :is(input[type=text], input:not([type]), textarea) { font-size: 16px !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-slider input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; }
+/* ---- Fixes found on live pages ---- */
+/* Search filter chips size to their label; the results count line is noise on a phone. */
+html.ct-mobile .searchOptions :is(li, .g-nav-item, a, .g-nav-link) { width: auto !important; min-width: 0 !important; }
+html.ct-mobile .searchResultGroupHeading { display: none !important; }
+html.ct-mobile .searchOptions { margin-bottom: 4px !important; }
+/* Sign-in dialog (an iframe from secure.soundcloud.com): fit the screen. */
+html.ct-mobile .webAuthContainerWrapper { width: 100vw !important; max-width: 100vw !important; left: 0 !important; right: 0 !important; }
+html.ct-mobile .webAuthContainerWrapper iframe { width: calc(100vw - 16px) !important; max-width: none !important; left: 8px !important; right: 8px !important; margin: 0 !important; }
+/* Track/playlist hero: the colour backdrop goes behind the content; artwork, title, then play. */
+html.ct-mobile .fullHero { position: relative !important; }
+html.ct-mobile .fullHero > div:first-child:not(.fullHero__foreground) { position: absolute !important; inset: 0 !important; height: auto !important; }
+html.ct-mobile .fullHero__foreground { flex-direction: column !important; align-items: stretch; z-index: 1; }
+html.ct-mobile .fullHero__artwork { order: 0; }
+html.ct-mobile .fullHero__title { order: 1; }
+html.ct-mobile .fullHero__info { order: 2; text-align: left; }
+html.ct-mobile .fullHero__playerArea { order: 3; }
+html.ct-mobile .fullHero__uploadTime { position: static !important; }
+html.ct-mobile .listenArtworkWrapper, html.ct-mobile .listenArtworkWrapper__artwork { width: 100% !important; height: 100% !important; }
+html.ct-mobile .fullHero .soundTitle__title { font-size: 20px !important; line-height: 1.25 !important; }
+/* Profile tabs start at the left edge. */
+html.ct-mobile .userInfoBar__tabs, html.ct-mobile .userInfoBar__tabs :is(ul, nav, div) { margin-left: 0 !important; left: auto !important; transform: none !important; }
+html.ct-mobile .profileHeaderInfo__content, html.ct-mobile .profileHeader__info h2, html.ct-mobile .profileHeader__info h3 { text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+/* Search: no room reserved for the desktop's floating title and filter column. */
+html.ct-mobile .l-fixed-fluid > .l-main, html.ct-mobile .l-fixed-fluid > .l-fixed-left { padding-top: 0 !important; margin-top: 0 !important; }
+html.ct-mobile .searchList__item:first-child { margin-top: 4px !important; }
+html.ct-mobile .searchList__item { margin: 0 0 2px !important; }
+html.ct-mobile .searchList__item:not(:has(.searchItem)) { display: none !important; }
+html.ct-mobile .l-content .searchItem { padding: 6px 0 !important; }
+html.ct-mobile .l-content .sound__header { margin-bottom: 0 !important; }
+html.ct-mobile .l-content .userItem { padding-left: 0 !important; padding-right: 0 !important; }
+html.ct-mobile :is(.header__search, .headerSearch) { margin: 0 !important; padding: 0 !important; }
+/* Native seek slider over Now Playing's bar (mobile.js): Cloudtune's bar keeps its place but isn't drawn. */
+html.ct-native-slider #ct-np .ct-np-bar { visibility: hidden; pointer-events: none; }
+html.ct-native-slider #ct-np .ct-np-bar { height: 34px !important; }
+#ct-np.ct-scrubbing .ct-np-passed { font-size: 0 !important; }
+#ct-np.ct-scrubbing .ct-np-passed::after { content: attr(data-scrub); font-size: 12px; color: #fff; }
+
+/* ---- Round 3: fixes from testing on the phone ---- */
+/* Now Playing backdrop: the rotating artwork layers must never show a straight edge on a tall screen.
+   The main layer is a square that covers the screen at any angle; the accents are soft round blobs. */
+html.ct-mobile #ct-np .b1 { inset: auto !important; left: 50% !important; top: 50% !important; width: 130vmax !important; height: 130vmax !important; margin: -65vmax 0 0 -65vmax !important; }
+html.ct-mobile #ct-np :is(.b2, .b3) {
+  inset: auto !important; width: 115vmin !important; height: 115vmin !important;
+  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent 100%); mask-image: radial-gradient(closest-side, #000 30%, transparent 100%);
+}
+html.ct-mobile #ct-np .b2 { left: 25% !important; top: 42% !important; }
+html.ct-mobile #ct-np .b3 { left: -30% !important; top: 4% !important; }
+/* Content runs behind the mini player and tab bar (they're translucent), so no strips show around them. */
+html.ct-mobile #app > .l-container.l-content { bottom: 0 !important; padding-bottom: calc(var(--ct-player) + 24px) !important; }
+/* Settings: a header with Done (mobile.js), and nothing that needs a desktop. */
+.ct-m-sethead { display: none; }
+html.ct-mobile #ct-settings .ct-m-sethead {
+  display: flex; align-items: center; justify-content: space-between; flex: none; height: 54px; padding: 0 6px 0 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ct-text) 7%, transparent);
+}
+html.ct-mobile #ct-settings .ct-m-sethead b { font: 800 22px/1 var(--ct-font); letter-spacing: -.02em; color: var(--ct-text); }
+html.ct-mobile #ct-settings .ct-m-sethead button {
+  border: 0; background: none; color: var(--ct-accent); font: 700 17px var(--ct-font); padding: 10px 12px; min-width: 64px; min-height: 44px; cursor: pointer;
+}
+html.ct-mobile #ct-settings .ct-rail { padding-right: 12px !important; }
+html.ct-mobile #ct-settings :is(.ct-rail button[data-tab="discord"], .ct-rail button[data-tab="keys"], [data-pane="discord"], [data-pane="keys"]) { display: none !important; }
+html.ct-mobile #ct-settings .ct-toggle:has(input[data-key="floatingPlayer"]) { display: none !important; }
+/* Slider rows: text on top, slider and value underneath. */
+html.ct-mobile #ct-settings .ct-slider { grid-template-columns: minmax(0, 1fr) 58px !important; row-gap: 12px !important; column-gap: 12px !important; }
+html.ct-mobile #ct-settings .ct-slider > span { grid-column: 1 / -1; }
+html.ct-mobile #ct-settings .ct-slider input { grid-column: 1; width: 100% !important; min-width: 0; }
+html.ct-mobile #ct-settings .ct-slider output { grid-column: 2; }
+/* The system tab bar replaces Cloudtune's (iPhone app); the page runs underneath it. */
+html.ct-native-tabs #ct-tabs { display: none !important; }
+html.ct-native-tabs #ct-np .ct-np-main { padding-bottom: calc(18px + var(--ct-safe-bottom, 0px)) !important; }
+html.ct-native-tabs #ct-eq { bottom: calc(8px + var(--ct-safe-bottom, 0px)) !important; }
+html.ct-native-tabs #ct-settings .ct-pane { padding-bottom: calc(var(--ct-tabs) + 24px) !important; }
+/* Audio engine status card (Settings › Playback). */
+html.ct-mobile:not(.ct-has-player) .playControls { display: none !important; }
+
+/* ---- Native feel ---- */
+/* Now Playing follows the finger while it's dragged down. */
+#ct-np.ct-np-drag { transition: none !important; }
+/* Glass header: translucent material, content scrolls underneath it. */
+html.ct-mobile header.header {
+  background: color-mix(in srgb, var(--ct-bg) 72%, transparent) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
+  border-bottom: .5px solid color-mix(in srgb, var(--ct-text) 9%, transparent) !important;
+}
+html.ct-mobile #app > .l-container.l-content { top: 0 !important; padding-top: calc(var(--ct-top) + 12px) !important; }
+/* Touch feedback on rows, cards and buttons. */
+html.ct-mobile :is(.ct-item, .ct-np-x, .soundList__item, .searchList__item, .ct-qp a, .ct-swatch, .ct-theme, #ct-tabs > *, .playableTile, .sc-button) { transition: opacity .15s, transform .15s; }
+html.ct-mobile :is(.ct-item, .ct-np-x, .soundList__item, .searchList__item, .ct-qp a, .ct-theme, .playableTile):active { opacity: .6; transform: scale(.985); transition: none; }
+html.ct-mobile .sc-button:active { opacity: .6; transition: none; }
+/* With the system tab bar, Settings is just a tab: leave it with any other tab, no Done button. */
+html.ct-native-tabs #ct-settings .ct-m-sethead button { display: none !important; }
+html.ct-native-tabs #ct-settings .ct-m-sethead { height: 52px; }
+html.ct-native-tabs #ct-settings .ct-m-sethead b { font-size: 28px; }
+
+/* Mini player: inset from the screen edges like the system tab bar under it (the desktop theme pins
+   the player bar to both edges, with a more specific rule). */
+html.ct-mobile.cloudtune:not(.ct-float) .playControls, html.ct-mobile.cloudtune.ct-float .playControls { left: 12px !important; right: 12px !important; width: auto !important; }
+html.ct-mobile.cloudtune .playControls__inner { border-radius: 16px !important; }
+
+/* Edge to edge (iPhone app): backgrounds run under the status bar, content starts below it. */
+html.ct-mobile { --ct-status: env(safe-area-inset-top, 0px); --ct-top: calc(52px + var(--ct-status)); }
+html.ct-mobile.cloudtune header.header { padding-top: var(--ct-status) !important; box-sizing: border-box !important; }
+html.ct-mobile.cloudtune header.header .header__inner { height: 52px !important; }
+html.ct-mobile #ct-np .ct-np-top { margin-top: var(--ct-status) !important; }
+html.ct-mobile #ct-settings .ct-modal { padding-top: var(--ct-status) !important; box-sizing: border-box !important; }
+
+/* Lyrics: in place of the artwork, as in Apple Music (the mic button switches between them). */
+html.ct-mobile #ct-np.ct-lyr-on .ct-np-art { display: none !important; }
+html.ct-mobile #ct-np.ct-lyr-on .ct-lyr {
+  order: -1; position: relative !important; top: auto !important; right: auto !important; left: auto !important;
+  flex: none !important; width: 100% !important; max-width: none !important; height: min(48vh, 440px) !important; min-height: 0 !important; margin: 4px 0 10px !important;
+}
+html.ct-mobile #ct-np .ct-l { font-size: 24px; }
+html.ct-mobile[data-ct-lyrics-size="m"] #ct-np .ct-l { font-size: 20px; }
+html.ct-mobile[data-ct-lyrics-size="xl"] #ct-np .ct-l { font-size: 30px; }
+/* "Looking for lyrics…" and the like: a small label beside the lyrics button it belongs to. */
+html.ct-mobile #ct-np:not(.ct-lyr-on) .ct-lyr { position: fixed !important; top: calc(var(--ct-status) + 12px) !important; right: 50px !important; left: auto !important; bottom: auto !important; width: auto !important; height: auto !important; text-align: right; pointer-events: none; z-index: 5; }
+html.ct-mobile #ct-np .ct-lyr-msg { padding: 6px 11px; border-radius: 14px; background: rgba(0,0,0,.32); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font-size: 12.5px !important; white-space: nowrap; }
+
+/* Settings: nothing that needs a PC (layout switches for SoundCloud's desktop pages, support logs). */
+html.ct-mobile #ct-settings :is(.ct-rail button[data-tab="layout"], [data-pane="layout"], .ct-xf-copy) { display: none !important; }
+html.ct-mobile #ct-np .ct-np-main { flex-direction: column !important; }
+
+/* Now Playing's Equalizer / Dynamic volume / Download: room for the "on" dot under the label. */
+html.ct-mobile #ct-np .ct-np-x { padding: 10px 8px 17px !important; }
+html.ct-mobile #ct-np .ct-np-x.on::after { bottom: 7px !important; }
+
+/* Mini player: previous, play, next; tinted with the theme's accent (from the artwork by default). */
+html.ct-mobile .playControls .playControls__prev { display: grid !important; }
+html.ct-mobile .playControls__elements { grid-template-columns: minmax(0, 1fr) auto auto auto !important; }
+html.ct-mobile .playControls__prev { grid-column: 2 !important; grid-row: 1 !important; width: 40px !important; height: 46px !important; place-items: center; margin: 0 !important; }
+html.ct-mobile .playControls__play { grid-column: 3 !important; }
+html.ct-mobile .playControls__next { grid-column: 4 !important; width: 40px !important; }
+html.ct-mobile.cloudtune .playControls__inner {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--ct-accent) 34%, var(--ct-hi)) 0%, color-mix(in srgb, var(--ct-accent) 12%, var(--ct-hi)) 100%) !important;
+  border: .5px solid color-mix(in srgb, var(--ct-text) 14%, transparent) !important;
+}
+
+/* ---- Settings (iPhone app): no title bar; the section pills stay at the top under the status bar,
+   and each section is grouped into rounded cards like iOS Settings. ---- */
+html.ct-native-tabs #ct-settings .ct-m-sethead { display: none !important; }
+html.ct-mobile #ct-settings .ct-modal { background: var(--ct-bg) !important; }
+html.ct-mobile #ct-settings .ct-rail {
+  padding: 10px 16px 12px !important; gap: 8px !important;
+  background: color-mix(in srgb, var(--ct-bg) 82%, transparent) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  border-bottom: .5px solid color-mix(in srgb, var(--ct-text) 9%, transparent);
+}
+html.ct-mobile #ct-settings .ct-rail button { height: 34px !important; font-size: 14px !important; font-weight: 600 !important; background: color-mix(in srgb, var(--ct-text) 7%, transparent) !important; }
+html.ct-mobile #ct-settings .ct-rail button.on, html.ct-mobile #ct-settings .ct-rail button.active, html.ct-mobile #ct-settings .ct-rail button[aria-selected="true"] { background: var(--ct-accent) !important; color: var(--ct-on-accent, #000) !important; }
+html.ct-mobile #ct-settings .ct-pane { padding: 6px 16px 40px !important; }
+html.ct-mobile #ct-settings .ct-pane h3 {
+  margin: 26px 4px 8px !important; font: 600 13px/1.2 -apple-system, system-ui, var(--ct-font) !important; letter-spacing: .02em !important;
+  text-transform: uppercase; color: color-mix(in srgb, var(--ct-text) 55%, transparent) !important;
+}
+html.ct-mobile #ct-settings .ct-pane section > h3:first-child, html.ct-mobile #ct-settings .ct-pane section > .ct-offline-note + h3 { margin-top: 14px !important; }
+html.ct-mobile #ct-settings .ct-toggles { display: block !important; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ct-text) 6%, transparent); }
+html.ct-mobile #ct-settings .ct-toggles .ct-toggle { margin: 0 !important; padding: 12px 14px !important; border-radius: 0 !important; background: none !important; min-height: 52px; box-sizing: border-box; }
+html.ct-mobile #ct-settings .ct-toggles .ct-toggle + .ct-toggle { border-top: .5px solid color-mix(in srgb, var(--ct-text) 10%, transparent); }
+html.ct-mobile #ct-settings .ct-pane > section > .ct-slider, html.ct-mobile #ct-settings .ct-pane .ct-slider {
+  padding: 14px !important; margin: 0 0 10px !important; border-radius: 14px !important; background: color-mix(in srgb, var(--ct-text) 6%, transparent) !important;
+}
+html.ct-mobile #ct-settings .ct-pane .ct-note { margin: 8px 4px 0 !important; font-size: 12.5px !important; line-height: 1.45 !important; color: color-mix(in srgb, var(--ct-text) 50%, transparent) !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-themes, .ct-bgs, .ct-fonts) { gap: 10px !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-acc-row, .ct-share-row, .ct-tweak, .ct-image-pick, .ct-vp-row) { border-radius: 14px !important; }
+
+/* Settings: the list of sections (ct-m-root), then a section's own page with a back arrow. */
+html.ct-mobile #ct-settings.ct-m-root .ct-pane, html.ct-mobile #ct-settings.ct-m-root .ct-m-sethead,
+html.ct-mobile #ct-settings:not(.ct-m-root) .ct-rail { display: none !important; }
+html.ct-mobile #ct-settings.ct-m-root .ct-rail {
+  flex: none !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important; overflow: hidden !important;
+  height: auto !important; margin: 16px 16px 0 !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important;
+  background: color-mix(in srgb, var(--ct-text) 6%, transparent) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html.ct-mobile #ct-settings.ct-m-root .ct-rail button {
+  position: relative; width: 100% !important; height: 54px !important; margin: 0 !important; padding: 0 40px 0 14px !important; gap: 14px !important;
+  justify-content: flex-start !important; border-radius: 0 !important; background: none !important; color: var(--ct-text) !important;
+  font: 500 16px -apple-system, system-ui, var(--ct-font) !important;
+}
+html.ct-mobile #ct-settings.ct-m-root .ct-rail button + button { border-top: .5px solid color-mix(in srgb, var(--ct-text) 10%, transparent) !important; }
+html.ct-mobile #ct-settings.ct-m-root .ct-rail button svg { width: 30px !important; height: 30px !important; padding: 6px; box-sizing: border-box; border-radius: 8px; background: var(--ct-accent); color: var(--ct-on-accent, #000); fill: currentColor; flex: none; }
+html.ct-mobile #ct-settings.ct-m-root .ct-rail button::after {
+  content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; margin-top: -5px;
+  border-right: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); opacity: .3;
+}
+html.ct-mobile #ct-settings:not(.ct-m-root) .ct-m-sethead {
+  display: grid !important; grid-template-columns: 44px 1fr 44px; align-items: center; flex: none; height: 46px !important; padding: 0 6px !important;
+  border-bottom: .5px solid color-mix(in srgb, var(--ct-text) 9%, transparent);
+}
+html.ct-mobile #ct-settings .ct-m-sethead b { grid-column: 2; text-align: center; font: 600 17px -apple-system, system-ui, var(--ct-font) !important; letter-spacing: -.01em; color: var(--ct-text); }
+html.ct-mobile #ct-settings .ct-m-sethead .ct-m-back { display: grid !important; place-items: center; width: 44px; height: 44px; padding: 0 !important; min-width: 0 !important; border: 0; background: none; color: var(--ct-accent); }
+html.ct-mobile #ct-settings .ct-m-sethead .ct-m-back svg { width: 24px; height: 24px; fill: currentColor; }
+
+/* Even spacing: 12 points between every card and row, 16 inside them. */
+html.ct-mobile #ct-settings .ct-pane :is(.ct-themes, .ct-bgs, .ct-fonts, .ct-fx) { gap: 12px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-share, .ct-tweak, .ct-image-pick, .ct-video-pick, .ct-editor, .ct-account, .ct-row, .ct-toggles) { margin: 12px 0 0 !important; }
+html.ct-mobile #ct-settings .ct-pane h3 + :is(.ct-share, .ct-tweak, .ct-image-pick, .ct-video-pick, .ct-row, .ct-toggles, .ct-themes, .ct-bgs, .ct-fonts, .ct-fx, .ct-slider, .ct-account) { margin-top: 0 !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-share-row, .ct-tweak, .ct-image-pick, .ct-vp-row, .ct-acc-row) { padding: 16px !important; gap: 12px !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-share { display: flex !important; flex-direction: column; gap: 12px !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-row:has(> .ct-seg) { flex-wrap: nowrap !important; align-items: center; gap: 10px !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-row > .ct-seg { flex: 1 1 auto; min-width: 0; display: flex; }
+html.ct-mobile #ct-settings .ct-pane .ct-row > .ct-seg button { flex: 1 1 0; min-width: 0; padding: 0 6px !important; white-space: nowrap; }
+
+/* ---- Settings theme: the app's background (artwork glow, image, video...) behind frosted glass,
+   glass cards, and a coloured icon for each section like iOS Settings. ---- */
+html.ct-mobile #ct-settings { background: transparent !important; }
+html.ct-mobile.ct-settings-open #ctm { visibility: hidden; }
+html.ct-mobile #ct-settings .ct-modal {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ct-accent) 16%, color-mix(in srgb, var(--ct-bg) 62%, transparent)) 0%, color-mix(in srgb, var(--ct-bg) 72%, transparent) 38%, color-mix(in srgb, var(--ct-bg) 80%, transparent) 100%) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(1.5) !important; backdrop-filter: blur(34px) saturate(1.5) !important;
+}
+html.ct-mobile #ct-settings .ct-pane { background: transparent !important; }
+html.ct-mobile #ct-settings:not(.ct-m-root) .ct-m-sethead { background: transparent; border-bottom-color: color-mix(in srgb, var(--ct-text) 12%, transparent); }
+html.ct-mobile #ct-settings.ct-m-root .ct-rail, html.ct-mobile #ct-settings .ct-toggles, html.ct-mobile #ct-settings .ct-pane .ct-slider,
+html.ct-mobile #ct-settings .ct-pane :is(.ct-share, .ct-tweak, .ct-image-pick, .ct-video-pick, .ct-acc-row, .ct-card, .ct-theme, .ct-seg) {
+  background: color-mix(in srgb, var(--ct-text) 8%, transparent) !important;
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ct-text) 10%, transparent) !important;
+}
+html.ct-mobile #ct-settings .ct-pane .ct-share .ct-share-row { background: none !important; box-shadow: none !important; }
+/* A header card on the list: what you're customising, in the current accent. */
+html.ct-mobile #ct-settings.ct-m-root .ct-modal::before {
+  content: "Make Cloudtune yours"; display: block; flex: none; margin: 20px 20px 2px; font: 800 28px/1.15 var(--ct-font); letter-spacing: -.02em;
+  background: linear-gradient(90deg, var(--ct-text), var(--ct-accent)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Every card 12 pt apart; a labelled option row puts its options on their own full-width line. */
+html.ct-mobile #ct-settings .ct-pane .ct-slider { margin: 12px 0 0 !important; }
+html.ct-mobile #ct-settings .ct-pane h3 + .ct-slider { margin-top: 0 !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-row:has(> .ct-label) { flex-wrap: wrap !important; row-gap: 8px !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-row > .ct-label { flex: 1 1 100%; margin: 0 4px; font-weight: 600; }
+html.ct-mobile #ct-settings .ct-pane .ct-row > .ct-label + .ct-seg { flex: 1 1 100%; }
+html.ct-mobile #ct-settings .ct-pane .ct-seg button { font-size: 13px !important; height: 34px !important; }
+html.ct-mobile #ct-settings .ct-pane > section > .ct-slider { margin: 12px 0 0 !important; }
+html.ct-mobile #ct-settings .ct-pane > section > h3 + .ct-slider { margin-top: 0 !important; }
+
+/* SoundCloud's own pop-ups (onboarding tips like "Like this playlist?", their highlight boxes)
+   never show over the phone interface; every piece Cloudtune adds has a ct… id. */
+html.ctm-on:not(.ctm-sc) body > :not(#app):not([id^="ct"]):not(script):not(style):not(link):not(noscript) { visibility: hidden !important; pointer-events: none !important; }
+html.ct-mobile .playControls :is([class*="ooltip"], [class*="nboarding"], [class*="oachmark"]) { display: none !important; }
+html.ct-mobile .playControls :focus { outline: none !important; }
+/* The offline library opens by itself without internet; its button isn't needed here. */
+html.ct-mobile #ct-settings [data-dl="open"] { display: none !important; }
+
+/* Settings: room to breathe. */
+html.ct-mobile #ct-settings .ct-pane { padding: 8px 18px 48px !important; }
+html.ct-mobile #ct-settings .ct-pane h3 { margin: 34px 6px 10px !important; }
+html.ct-mobile #ct-settings .ct-pane section > h3:first-child { margin-top: 18px !important; }
+html.ct-mobile #ct-settings .ct-toggles .ct-toggle { padding: 16px !important; gap: 14px !important; }
+html.ct-mobile #ct-settings .ct-pane > section > .ct-slider, html.ct-mobile #ct-settings .ct-pane .ct-slider { padding: 16px !important; row-gap: 14px !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-toggle, .ct-slider) small { display: block; margin-top: 4px; line-height: 1.45 !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-note { margin: 14px 6px 0 !important; line-height: 1.55 !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-vol-now, .ct-xf-now) {
+  margin: 12px 0 0 !important; padding: 12px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--ct-accent) 12%, transparent); color: color-mix(in srgb, var(--ct-text) 80%, transparent) !important;
+}
+html.ct-mobile #ct-settings .ct-pane .ct-row:has(> .ct-label) { margin-top: 16px !important; row-gap: 10px !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-seg { padding: 4px !important; border-radius: 12px !important; }
+html.ct-mobile #ct-settings .ct-pane .ct-seg button { height: 36px !important; border-radius: 9px !important; }
+html.ct-mobile #ct-settings .ct-pane :is(.ct-vol-now, .ct-xf-now):empty { display: none !important; }
+
+/* Settings list icons: plain line icons in the accent colour, no tiles. */
+html.ct-mobile #ct-settings.ct-m-root .ct-rail button svg { width: 24px !important; height: 24px !important; padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--ct-accent) !important; }
+
+/* Devices: the phone has its own panel (app.js); the desktop button and panel stay hidden. */
+html.ct-mobile :is(.playControls .ct-dev-btn, #ct-dev) { display: none !important; }
+html.ct-mobile #ct-np .ct-np-top .ct-np-devbtn { margin-left: auto; width: 36px; height: 36px; display: grid; place-items: center; color: rgba(255,255,255,.85); }
+html.ct-mobile #ct-np .ct-np-top .ct-np-devbtn svg { width: 22px; height: 22px; }
+html.ct-mobile #ct-np .ct-np-top .ct-np-devbtn + .ct-np-lyrbtn { margin-left: 4px !important; }

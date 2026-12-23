@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src ctoffline: data: https:; media-src ctoffline: blob: https:; connect-src ctoffline: https:; font-src 'self' data:; frame-src https:">
+<title>Cloudtune</title>
+<!--
+  Offline mode. This page has the same structure as SoundCloud's web player (header, content area,
+  play controls), so Cloudtune's whole interface (sidebar, player bar, Now Playing, themes, equalizer,
+  Dynamic volume, Automix) runs on it unchanged. The local player below stands in for SoundCloud's:
+  it plays downloaded songs from ctoffline:// (decrypted in memory by the main process) through its
+  own Web Audio graph, and exposes a play queue shaped like SoundCloud's for Cloudtune's mixing engine.
+-->
+<style>
+  body { margin: 0; font: 14px/1.4 "Figtree", "Segoe UI", system-ui, sans-serif; background: #000; color: #fff; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .header { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+  .header__inner { display: flex; align-items: center; }
+  .header__logoLink { font-weight: 800; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; }
+  .headerSearch { position: relative; margin: 0; }
+  .headerSearch__input { width: 100%; box-sizing: border-box; border: 0; }
+  .headerSearch__submit { position: absolute; background: none; border: 0; }
+  .playControls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1001; }
+  .playControls__control { background: none; border: 0; color: #fff; display: grid; place-items: center; }
+  .playControls__control svg, .volume__button svg, .headerSearch__submit svg { width: 18px; height: 18px; fill: currentColor; }
+  .playControls__play { width: 36px; height: 36px; border-radius: 50%; }
+  .playControls__play .pa, .playControls__play.playing .pl { display: none; }
+  .playControls__play.playing .pa { display: block; }
+  .shuffleControl, .repeatControl { background: none; border: 0; color: inherit; display: grid; place-items: center; width: 32px; height: 32px; }
+  .repeatControl .one { display: none; }
+  .repeatControl.m-one .one { display: block; }
+  .repeatControl.m-one .all { display: none; }
+  .playbackTimeline__progressWrapper { position: relative; height: 24px; }
+  .playbackTimeline__progressBackground, .playbackTimeline__progressBar { position: absolute; left: 0; }
+  .playbackTimeline__progressBackground { right: 0; }
+  .playbackTimeline__progressHandle { position: absolute; }
+  .sc-visuallyhidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .playbackSoundBadge__avatar { display: block; flex: none; }
+  .playbackSoundBadge__avatar .sc-artwork { display: block; width: 100%; height: 100%; }
+  .playbackSoundBadge__avatar .sc-artwork span { display: block; width: 100%; height: 100%; background: #333 center / cover; }
+  .playbackSoundBadge__titleLink, .playbackSoundBadge__lightLink { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 260px; }
+  .volume__button { background: none; border: 0; color: #fff; }
+  .playControls__volume { display: flex; align-items: center; }
+  /* SoundCloud's own volume control, copied 1:1 from soundcloud.com (rules and variable values), so
+     Cloudtune's theme styles it exactly like the online one. */
+  .playControls__volume { --surface-color: #121212; --primary-color: #fff; --primary-rgb: 255,255,255; --highlight-color: #303030; --spacing-2x: 16px; --spacing-0_5x: 4px; --spacing-1_5x: 12px; }
+  .sc-hidden { visibility: hidden; position: absolute; }
+  .sc-button-icon { background: none; border: 0; color: inherit; cursor: pointer; }
+  .sc-button-icon svg { width: 16px; height: 16px; display: block; }
+  .playControls__volume{align-self:center}
+  .volume,.volume__iconWrapper{position:relative}
+  .volume__button.volume__speakerIcon{padding:16px 4px;padding:var(--spacing-2x) var(--spacing-0_5x)}
+  .volume__sliderWrapper{position:absolute;left:-9px;bottom:50px;z-index:1;width:40px;height:0;transition:height .1s;transform:translateZ(0);overflow:hidden;outline:0;cursor:pointer}
+  .volume.expanded .volume__sliderWrapper{background-color:#fff;background-color:var(--surface-color);border:1px solid rgba(18,18,18,.15);border:1px solid rgba(var(--primary-rgb),.15);border-radius:4px;height:152px;overflow:visible;overflow:initial}
+  .volume__sliderWrapper:after,.volume__sliderWrapper:before{content:"";position:absolute;width:0;height:0;box-sizing:border-box;transform-origin:0 0;transform:rotate(-45deg);pointer-events:none}
+  .volume__sliderWrapper:before{z-index:0;bottom:-15px;border-color:var(--primary-color);border-color:transparent transparent rgba(18,18,18,.15) rgba(18,18,18,.15);border-left:7px solid rgba(var(--primary-rgb),.15);border-bottom:7px solid rgba(var(--primary-rgb),.15)}
+  .volume__sliderWrapper:after,.volume__sliderWrapper:before{left:10px;border-style:solid;border-width:7px;border-right:7px solid transparent;border-top:7px solid transparent}
+  .volume__sliderWrapper:after{bottom:-14px;z-index:1;border-color:transparent transparent #fff #fff;border-left:7px solid var(--surface-color);border-bottom:7px solid var(--surface-color);border-bottom-left-radius:4px}
+  .volume__sliderBackground{position:absolute;display:block;background-color:#f3f3f3;background-color:var(--highlight-color);bottom:13px;left:0;height:120px;width:4px;margin-left:18px}
+  .volume__sliderHandle{box-sizing:border-box;position:absolute;display:block;width:16px;height:16px;border-radius:100%;border:1.5px solid #121212;border:1.5px solid var(--primary-color);background-color:#fff;background-color:var(--surface-color);margin-left:12px;margin-left:var(--spacing-1_5x);top:0}
+  .volume__sliderProgress{background:#121212;background:var(--primary-color);bottom:13px;position:absolute;width:4px;margin-left:18px}
+  .volume__sliderBackground,.volume__sliderHandle,.volume__sliderProgress{opacity:0;transition:opacity .1s linear;transition-delay:.1s}
+  .volume.expanded .volume__sliderBackground,.volume.expanded .volume__sliderHandle,.volume.expanded .volume__sliderProgress{opacity:1}
+
+  /* The offline library in the content area, drawn with Cloudtune's theme variables. */
+  .ol-hero { display: flex; align-items: flex-end; gap: 24px; padding: 8px 0 24px; }
+  .ol-cover { width: 190px; height: 190px; flex: none; border-radius: calc(var(--ct-r-card, 8px) - 2px); background: var(--ct-hi, #222) center / cover; box-shadow: 0 8px 40px rgba(0,0,0,.5); display: grid; place-items: center; color: #fff; }
+  .ol-cover svg { width: 64px; height: 64px; fill: currentColor; }
+  .ol-cover.likes { background: linear-gradient(135deg, #4b20e8 0%, #8f7cf0 55%, #c9e7de 100%); }
+  .ol-meta { min-width: 0; }
+  .ol-meta small { font-size: 13px; font-weight: 600; color: var(--ct-sub, #aaa); }
+  .ol-meta h1 { margin: 6px 0 10px; font-size: clamp(28px, 4.5vw, 64px) !important; font-weight: 900 !important; letter-spacing: -.04em; line-height: 1.05; }
+  .ol-meta p { margin: 0; color: var(--ct-sub, #aaa); font-size: 14px; }
+  .ol-actions { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; }
+  .ol-play { width: 56px; height: 56px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--ct-accent, #1ed760); color: var(--ct-on-accent, #000); box-shadow: 0 8px 24px rgba(0,0,0,.35); transition: transform .2s; }
+  .ol-play:hover { transform: scale(1.06); }
+  .ol-play svg { width: 24px; height: 24px; fill: currentColor; }
+  .ol-shuffle { border: 0; background: none; color: var(--ct-sub, #aaa); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+  .ol-shuffle:hover { color: var(--ct-text, #fff); }
+  .ol-shuffle svg { width: 26px; height: 26px; fill: currentColor; }
+  .ol-row { display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) 56px 36px; align-items: center; gap: 14px; padding: 6px 10px; border-radius: 6px; cursor: pointer; transition: background .15s; }
+  .ol-row:hover { background: color-mix(in srgb, var(--ct-text, #fff) 7%, transparent); }
+  .ol-row .n { text-align: right; color: var(--ct-sub, #aaa); font-variant-numeric: tabular-nums; }
+  .ol-row .a { width: 44px; height: 44px; border-radius: 4px; background: var(--ct-hi, #222) center / cover; }
+  .ol-row .t { min-width: 0; display: flex; flex-direction: column; }
+  .ol-row .t b, .ol-row .t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ol-row .t b { font-weight: 500; font-size: 15px; color: var(--ct-text, #fff); }
+  .ol-row .t small { color: var(--ct-sub, #aaa); font-size: 13px; }
+  .ol-row .d { text-align: right; color: var(--ct-sub, #aaa); font-variant-numeric: tabular-nums; }
+  .ol-row .x { opacity: 0; border: 0; background: none; color: var(--ct-sub, #aaa); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+  .ol-row:hover .x { opacity: 1; }
+  .ol-row .x:hover { color: var(--ct-text, #fff); background: var(--ct-hi, #222); }
+  .ol-row .x svg { width: 18px; height: 18px; fill: currentColor; }
+  .ol-row.cur .t b, .ol-row.cur .n { color: var(--ct-accent, #1ed760); }
+  .ol-empty { padding: 60px 20px; text-align: center; color: var(--ct-sub, #aaa); }
+  .ol-empty b { display: block; font-size: 20px; color: var(--ct-text, #fff); margin-bottom: 6px; }
+  .ol-net { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 500px; border: 0; background: var(--ct-hi, #222); color: var(--ct-sub, #aaa); font-weight: 600; font-size: 13px; -webkit-app-region: no-drag; }
+  .ol-net i { width: 8px; height: 8px; border-radius: 50%; background: #f3727f; }
+  .ol-net.on { background: var(--ct-accent, #1ed760); color: var(--ct-on-accent, #000); cursor: pointer; }
+  .ol-net.on i { background: currentColor; }
+</style>
+</head>
+<body class="theme-dark">
+<div id="app">
+  <header class="header">
+    <div class="header__inner">
+      <div class="header__left"><div class="header__logo"><a class="header__logoLink" href="#dl=all">Cloudtune</a></div></div>
+      <div class="header__middle"><div class="header__search"><form class="headerSearch" onsubmit="return false"><input class="headerSearch__input" id="olSearch" placeholder="Search your downloads" spellcheck="false"><button type="button" class="headerSearch__submit"><svg viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg></button></form></div></div>
+      <div class="header__right"><button class="ol-net" id="olNet"><i></i><span>Offline · playing downloads</span></button></div>
+    </div>
+  </header>
+  <div class="l-container l-content"><div class="l-main" id="olMain"></div></div>
+  <div class="playControls m-visible">
+    <section class="playControls__inner">
+      <div class="playControls__wrapper">
+        <div class="playControls__elements">
+          <button class="skipControl playControls__control playControls__prev" title="Previous"><svg viewBox="0 0 256 256"><path d="M208,47.88V208.12a16,16,0,0,1-24.43,13.43L64,146.77V216a8,8,0,0,1-16,0V40a8,8,0,0,1,16,0v69.23L183.57,34.45A15.95,15.95,0,0,1,208,47.88Z"/></svg></button>
+          <button class="playControl playControls__control playControls__play sc-button-play" title="Play"><svg class="pl" viewBox="0 0 256 256"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg><svg class="pa" viewBox="0 0 256 256"><path d="M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"/></svg></button>
+          <button class="skipControl playControls__control playControls__next" title="Next"><svg viewBox="0 0 256 256"><path d="M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z"/></svg></button>
+          <div class="playControls__shuffle playControls__control"><button class="shuffleControl" title="Shuffle"><svg viewBox="0 0 256 256" style="width:18px;height:18px;fill:currentColor"><path d="M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H200.94a72.12,72.12,0,0,1-58.59-30.15l-41.72-58.4A56.1,56.1,0,0,0,55.06,80H32a8,8,0,0,1,0-16H55.06a72.12,72.12,0,0,1,58.59,30.15l41.72,58.4A56.1,56.1,0,0,0,200.94,176h11.75l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l1.2-1.67A56.1,56.1,0,0,1,200.94,80h11.75L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H200.94a72.12,72.12,0,0,0-58.59,30.15l-1.2,1.67A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86l-1.2,1.67A56.1,56.1,0,0,1,55.06,176H32a8,8,0,0,0,0,16H55.06a72.12,72.12,0,0,0,58.59-30.15l1.2-1.67A8,8,0,0,0,113,149Z"/></svg></button></div>
+          <div class="playControls__repeat playControls__control"><button class="repeatControl" title="Repeat"><svg class="all" viewBox="0 0 256 256" style="width:18px;height:18px;fill:currentColor"><path d="M24,128A72.08,72.08,0,0,1,96,56H204.69L194.34,45.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L204.69,72H96a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0Zm200-8a8,8,0,0,0-8,8,56.06,56.06,0,0,1-56,56H51.31l10.35-10.34a8,8,0,0,0-11.32-11.32l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L51.31,200H160a72.08,72.08,0,0,0,72-72A8,8,0,0,0,224,120Z"/></svg><svg class="one" viewBox="0 0 256 256" style="width:18px;height:18px;fill:currentColor"><path d="M24,128A72.08,72.08,0,0,1,96,56H204.69L194.34,45.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L204.69,72H96a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0Zm200-8a8,8,0,0,0-8,8,56.06,56.06,0,0,1-56,56H51.31l10.35-10.34a8,8,0,0,0-11.32-11.32l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L51.31,200H160a72.08,72.08,0,0,0,72-72A8,8,0,0,0,224,120ZM132,160V104l-12,8a8,8,0,1,1-8.87-13.32l24-16A8,8,0,0,1,148,88v72a8,8,0,0,1-16,0Z"/></svg></button></div>
+          <div class="playControls__timeline">
+            <div class="playbackTimeline is-scrubbable">
+              <div class="playbackTimeline__timePassed"><span class="sc-visuallyhidden">Current time</span><span aria-hidden="true">0:00</span></div>
+              <div class="playbackTimeline__progressWrapper" role="progressbar">
+                <div class="playbackTimeline__progressBackground"></div>
+                <div class="playbackTimeline__progressBar" style="width:0%"></div>
+                <div class="playbackTimeline__progressHandle" style="left:0%"></div>
+              </div>
+              <div class="playbackTimeline__duration"><span class="sc-visuallyhidden">Duration</span><span aria-hidden="true">0:00</span></div>
+            </div>
+          </div>
+          <div class="playControls__castControl"></div>
+          <div class="playControls__volume">
+<div class="volume" data-level="10"><div class="sc-visuallyhidden">Volume</div>
+<div class="volume__iconWrapper">
+  <button type="button" class="volume__button volume__speakerIcon sc-button sc-button-secondary sc-button-small sc-button-icon"><div><div><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M7.14645 1.85356C7.46143 1.53858 8 1.76167 8 2.20712V13.7929C8 14.2384 7.46143 14.4614 7.14645 14.1465L4 11H1.5C1.22386 11 1 10.7762 1 10.5V5.50001C1 5.22387 1.22386 5.00001 1.5 5.00001H4L7.14645 1.85356Z" fill="currentColor"></path><path d="M15 7.99997C15 11.1453 12.5798 13.7254 9.5 13.9794V12.4725C11.75 12.2238 13.5 10.3162 13.5 7.99997C13.5 5.68369 11.75 3.77616 9.5 3.52744V2.02051C12.5798 2.27458 15 4.85464 15 7.99997Z" fill="currentColor"></path><path d="M12 7.99997C12 9.48647 10.9189 10.7205 9.5 10.9585V5.04145C10.9189 5.27949 12 6.51347 12 7.99997Z" fill="currentColor"></path></svg></div></div></button>
+</div>
+
+<div class="sc-hidden" id="volume__sliderDescription">Use shift and the arrow up and down keys to change the volume.</div>
+<div class="volume__sliderWrapper" role="slider" aria-valuemin="0" aria-valuemax="1" aria-label="Volume" aria-valuenow="0.8">
+  <div class="volume__sliderBackground"></div>
+  <div class="volume__sliderProgress" style="height: 96px;"></div>
+  <div class="volume__sliderHandle" style="top: 34px;"></div>
+</div>
+</div>
+          </div>
+          <div class="playControls__soundBadge">
+            <div class="playbackSoundBadge">
+              <a class="playbackSoundBadge__avatar sc-media-image" href="#dl=all"><div class="image sc-artwork"><span class="sc-artwork image__full"></span></div></a>
+              <div class="playbackSoundBadge__titleContextContainer">
+                <a class="playbackSoundBadge__lightLink sc-link-light" href="#dl=all" title=""></a>
+                <div class="playbackSoundBadge__title"><a class="playbackSoundBadge__titleLink" href="#dl=all" title=""><span aria-hidden="true"></span></a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<audio id="olAudio" preload="auto" crossorigin="anonymous"></audio>
+<script>
+(() => {
+  const api = window.ctOffline;
+  if (!api) return;
+  const $ = (s, r = document) => r.querySelector(s);
+  const audio = $("#olAudio");
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+  const ICON = {
+    play: '<svg viewBox="0 0 256 256"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>',
+    shuffle: $(".shuffleControl").innerHTML,
+    heart: '<svg viewBox="0 0 256 256"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg>',
+    notes: '<svg viewBox="0 0 256 256"><path d="M212.92,17.69a8,8,0,0,0-6.86-1.45l-128,32A8,8,0,0,0,72,56V166.08A36,36,0,1,0,88,196V110.25l112-28v51.83A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.69Z"/></svg>',
+    trash: '<svg viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></svg>'
+  };
+
+  let data = { songs: [], lists: [] }, query = "";
+  const byId = id => data.songs.find(s => s.id === id);
+  const view = () => decodeURIComponent((location.hash.match(/#dl=([^&]+)/) || [])[1] || "all");
+  const artUrl = s => s && s.art ? `ctoffline://art/${s.id}` : "";
+
+  function songsInView() {
+    let list = data.songs;
+    const v = view();
+    if (v !== "all") {
+      const l = data.lists.find(x => x.key === v);
+      list = l ? l.trackIds.map(byId).filter(Boolean) : [];
+    }
+    const q = query.toLowerCase();
+    return q ? list.filter(s => (s.title + " " + s.artist).toLowerCase().includes(q)) : list;
+  }
+
+  // ---- The content area ----
+  function render() {
+    const v = view(), l = data.lists.find(x => x.key === v), songs = songsInView();
+    const first = songs.find(s => s.art), mins = Math.round(songs.reduce((n, s) => n + s.duration, 0) / 60);
+    const likes = l && l.kind === "likes";
+    const cur = queue[pos] && queue[pos].id;
+    $("#olMain").innerHTML = `
+      <div class="ol-hero">
+        <div class="ol-cover ${likes ? "likes" : ""}" style="${!likes && first ? `background-image:url('${artUrl(first)}')` : ""}">${likes ? ICON.heart : first ? "" : ICON.notes}</div>
+        <div class="ol-meta"><small>${v === "all" ? "Offline library" : likes ? "Your likes" : l && l.kind === "album" ? "Album" : "Playlist"}</small>
+          <h1>${esc(v === "all" ? "Downloads" : l ? l.title : "Downloads")}</h1>
+          <p>${songs.length} song${songs.length === 1 ? "" : "s"} · ${mins} min${query ? ` · matching "${esc(query)}"` : ""}</p></div>
+      </div>
+      <div class="ol-actions"><button class="ol-play" data-ol="play" title="Play">${ICON.play}</button><button class="ol-shuffle" data-ol="shuffle" title="Shuffle play">${ICON.shuffle}</button></div>
+      ${songs.length ? songs.map((s, i) => `<div class="ol-row ${s.id === cur ? "cur" : ""}" data-id="${s.id}"><span class="n">${i + 1}</span><span class="a" style="${s.art ? `background-image:url('${artUrl(s)}')` : ""}"></span><span class="t"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="d">${fmt(s.duration)}</span><button class="x" data-del="${s.id}" title="Delete download">${ICON.trash}</button></div>`).join("")
+        : `<div class="ol-empty"><b>${data.songs.length ? "No matches" : "No downloads yet"}</b>${data.songs.length ? "Try a different search." : "When you're online, press Download on a song, playlist or your likes."}</div>`}`;
+  }
+
+  $("#olMain").addEventListener("click", async e => {
+    const del = e.target.closest("[data-del]");
+    if (del) {
+      e.stopPropagation();
+      if (queue[pos] && queue[pos].id === del.dataset.del) { audio.pause(); audio.removeAttribute("src"); }
+      await api.remove(del.dataset.del);
+      return refresh();
+    }
+    const act = e.target.closest("[data-ol]");
+    if (act) {
+      const list = songsInView();
+      if (!list.length) return;
+      if (act.dataset.ol === "shuffle") shuffle = true, syncButtons();
+      return playList(list, act.dataset.ol === "shuffle" ? Math.floor(Math.random() * list.length) : 0);
+    }
+    const row = e.target.closest(".ol-row");
+    if (row) {
+      const list = songsInView();
+      playList(list, list.findIndex(s => s.id === row.dataset.id));
+    }
+  });
+  $("#olSearch").addEventListener("input", e => { query = e.target.value; render(); });
+  addEventListener("hashchange", render);
+  addEventListener("popstate", render);
+
+  // ---- The player (stands in for SoundCloud's) ----
+  let queue = [], pos = -1, shuffle = false, repeat = "none", items = [], graph = null;
+  const soundOf = s => ({ attributes: { id: s.id, title: s.title, duration: s.duration * 1000, permalink_url: "https://soundcloud.com" + (s.path || "/offline/" + s.id), policy: "ALLOW", track_authorization: "offline", media: { transcodings: [ { url: `ctoffline://stream/${s.id}`, preset: "offline", format: { protocol: "progressive", mime_type: s.mime } } ] } } });
+
+  function playList(list, start) {
+    let order = list.slice();
+    if (shuffle) {
+      const first = order.splice(Math.max(0, start), 1)[0];
+      for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ order[k], order[j] ] = [ order[j], order[k] ]; }
+      order.unshift(first);
+      start = 0;
+    }
+    queue = order;
+    items = queue.map(s => ({ sound: soundOf(s) }));
+    load(Math.max(0, start), 0);
+  }
+
+  // SoundCloud's player runs its <audio> through Web Audio; so does this one, which lets Cloudtune's
+  // equalizer, Dynamic volume and Automix work on downloads exactly as online.
+  function ensureGraph() {
+    if (graph) return graph.ctx.state !== "running" && graph.ctx.resume();
+    const ctx = new AudioContext(), src = ctx.createMediaElementSource(audio), g = ctx.createGain();
+    src.connect(g);
+    g.connect(ctx.destination);
+    graph = { ctx };
+  }
+
+  function load(i, seekMs) {
+    if (!queue.length) return;
+    pos = (i + queue.length) % queue.length;
+    const s = queue[pos];
+    ensureGraph();
+    audio.src = `ctoffline://audio/${s.id}`;
+    if (seekMs) audio.addEventListener("loadedmetadata", () => { audio.currentTime = seekMs / 1e3; }, { once: true });
+    audio.play().catch(() => {});
+    const t = $(".playbackSoundBadge__titleLink"), a = $(".playbackSoundBadge__lightLink");
+    t.setAttribute("href", "#song=" + s.id);
+    t.title = s.title;
+    $("span", t).textContent = s.title;
+    a.title = s.artist;
+    a.textContent = s.artist;
+    $(".playbackSoundBadge__avatar .sc-artwork span").style.backgroundImage = s.art ? `url("${artUrl(s)}")` : "";
+    document.title = `${s.title} · Cloudtune`;
+    if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist, album: "Downloads" });
+    render();
+  }
+
+  function next(auto, seekMs) {
+    if (!queue.length) return;
+    if (auto && repeat === "one") { audio.currentTime = 0; audio.play(); return; }
+    if (pos === queue.length - 1 && repeat === "none") { if (auto) audio.pause(); else load(0, 0); return; }
+    load(pos + 1, seekMs || 0);
+  }
+  const prev = () => audio.currentTime > 4 ? (audio.currentTime = 0) : load(pos - 1, 0);
+  const toggle = () => {
+    if (!audio.src) { const list = songsInView(); return list.length && playList(list, 0); }
+    ensureGraph();
+    audio.paused ? audio.play() : audio.pause();
+  };
+  function syncButtons() {
+    $(".shuffleControl").classList.toggle("m-shuffling", shuffle);
+    const r = $(".repeatControl");
+    r.classList.toggle("m-all", repeat === "all");
+    r.classList.toggle("m-one", repeat === "one");
+  }
+
+  $(".playControls__play").addEventListener("click", toggle);
+  $(".playControls__next").addEventListener("click", () => next(false));
+  $(".playControls__prev").addEventListener("click", prev);
+  $(".shuffleControl").addEventListener("click", () => { shuffle = !shuffle; syncButtons(); });
+  $(".repeatControl").addEventListener("click", () => { repeat = repeat === "none" ? "all" : repeat === "all" ? "one" : "none"; syncButtons(); });
+  audio.addEventListener("ended", () => next(true));
+  audio.addEventListener("play", () => $(".playControls__play").classList.add("playing"));
+  audio.addEventListener("pause", () => $(".playControls__play").classList.remove("playing"));
+  audio.addEventListener("timeupdate", () => {
+    const d = audio.duration || 0, f = d ? audio.currentTime / d : 0;
+    $(".playbackTimeline__progressBar").style.width = f * 100 + "%";
+    $(".playbackTimeline__progressHandle").style.left = f * 100 + "%";
+    $(".playbackTimeline__timePassed span[aria-hidden]").textContent = fmt(audio.currentTime);
+    $(".playbackTimeline__duration span[aria-hidden]").textContent = fmt(d);
+  });
+  // Cloudtune seeks by clicking the progress bar, the same way it does on SoundCloud.
+  const wrap = $(".playbackTimeline__progressWrapper");
+  wrap.addEventListener("click", e => {
+    const r = wrap.getBoundingClientRect();
+    if (audio.duration && r.width) audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
+  });
+  // Volume: SoundCloud's control. Hover the speaker to open the slider, drag or scroll to change,
+  // click the speaker to mute.
+  const vol = $(".volume"), volBtn = $(".volume__button"), volWrap = $(".volume__sliderWrapper");
+  const setVol = v => {
+    v = Math.max(0, Math.min(1, v));
+    audio.volume = v;
+    $(".volume__sliderProgress").style.height = v * 120 + "px";
+    $(".volume__sliderHandle").style.top = 10 + (1 - v) * 120 + "px";
+    volWrap.setAttribute("aria-valuenow", v.toFixed(2));
+    try { localStorage.setItem("ct:offline:vol", Math.round(v * 100)); } catch {}
+  };
+  let v0 = 80;
+  try { v0 = +(localStorage.getItem("ct:offline:vol") || 80); } catch {}
+  setVol(v0 / 100);
+  let closeT = 0;
+  vol.addEventListener("mouseenter", () => { clearTimeout(closeT); vol.classList.add("expanded", "hover"); });
+  vol.addEventListener("mouseleave", () => { closeT = setTimeout(() => vol.classList.remove("expanded", "hover"), 350); });
+  const fromY = e => { const r = $(".volume__sliderBackground").getBoundingClientRect(); return 1 - (e.clientY - r.top) / r.height; };
+  volWrap.addEventListener("pointerdown", e => { volWrap.setPointerCapture(e.pointerId); setVol(fromY(e)); audio.muted = false; volBtn.style.opacity = ""; });
+  volWrap.addEventListener("pointermove", e => { if (volWrap.hasPointerCapture(e.pointerId)) setVol(fromY(e)); });
+  volBtn.addEventListener("click", () => { audio.muted = !audio.muted; volBtn.style.opacity = audio.muted ? .45 : ""; });
+  addEventListener("keydown", e => {
+    if (!e.shiftKey || e.target.tagName === "INPUT" || !/^Arrow(Up|Down)$/.test(e.key)) return;
+    e.preventDefault();
+    setVol(audio.volume + (e.key === "ArrowUp" ? .1 : -.1));
+  });
+  vol.addEventListener("wheel", e => { e.preventDefault(); setVol(audio.volume - Math.sign(e.deltaY) * .05); }, { passive: false });
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.setActionHandler("play", () => audio.play());
+    navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+    navigator.mediaSession.setActionHandler("nexttrack", () => next(false));
+    navigator.mediaSession.setActionHandler("previoustrack", prev);
+  }
+
+  // A play queue shaped like SoundCloud's, found by Cloudtune the same way (webpackJsonp), so
+  // Crossfade and Automix can preload the next download and hand over to this player.
+  const queueApi = {
+    getQueue: () => ({ length: items.length, indexOf: it => items.indexOf(it), at: i => items[i] }),
+    getCurrentQueueItem: () => items[pos],
+    getCurrentSound: () => items[pos] && items[pos].sound,
+    hasMoreAhead: () => false,
+    pullNext() {},
+    playNext: (o = {}) => next(false, o.seek || 0)
+  };
+  window.webpackJsonp = { push: ([ , mods, [ [ entry ] ] ]) => mods[entry]({}, {}, { c: { offline: { exports: queueApi } } }) };
+  // Cloudtune's mixing engine learns SoundCloud's app key from its requests; offline there is none.
+  fetch("https://api-v2.soundcloud.com/offline?client_id=offline").catch(() => {});
+
+  // ---- Connection ----
+  const net = () => {
+    const b = $("#olNet"), on = navigator.onLine;
+    b.classList.toggle("on", on);
+    b.lastChild.textContent = on ? "Back online · open SoundCloud" : "Offline · playing downloads";
+  };
+  $("#olNet").addEventListener("click", () => navigator.onLine && api.goOnline());
+  addEventListener("online", net);
+  addEventListener("offline", net);
+  net();
+
+  async function refresh() {
+    data = await api.list();
+    if (view() !== "all" && !data.lists.find(l => l.key === view())) history.replaceState(null, "", "#dl=all");
+    render();
+  }
+  if (!location.hash) history.replaceState(null, "", "#dl=all");
+  refresh();
+})();
+</script>
+</body>
+</html>

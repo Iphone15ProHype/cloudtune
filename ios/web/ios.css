@@ -1,0 +1,9 @@
+/* iPhone/iPad adjustments, appended after theme.css. There are no window controls to make room
+   for, nothing to drag, and touch has no hover, so the desktop-only bits are relaxed here. */
+html { -webkit-text-size-adjust: 100% !important; -webkit-tap-highlight-color: transparent; }
+html.cloudtune a, html.cloudtune button, html.cloudtune [role="button"] { touch-action: manipulation; -webkit-touch-callout: none; }
+html.cloudtune .header__inner { padding: 0 12px 0 12px !important; }
+#ct-np .ct-np-top .ct-np-lyrbtn { margin-right: 0 !important; }
+html.cloudtune ::-webkit-scrollbar { display: none; }
+/* Desktop-only settings that can't work on iOS. */
+html.cloudtune #ct-settings .ct-rpc { opacity: .55; pointer-events: none; }
