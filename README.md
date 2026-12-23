@@ -38,13 +38,19 @@ This needs the Windows app, which is under heavy reconstruction and has no downl
 
 ## Install
 
-The app isn't on the App Store, so you sideload it.
+The app isn't on the App Store, so you sideload it. **[Sideloadly](https://sideloadly.io) is the recommended way** (free, Windows and Mac).
 
 1. Download `Cloudtune-3.13.3.ipa` from the [latest release](https://github.com/Iphone15ProHype/cloudtune/releases/latest).
-2. Open it with [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or TrollStore.
-3. Open Cloudtune and sign in with your SoundCloud account.
+2. Install [Sideloadly](https://sideloadly.io) on your computer. On Windows it needs iTunes and iCloud from Apple's website, not the Microsoft Store versions.
+3. Connect your iPhone with a cable and tap **Trust** on the phone.
+4. Drag the `.ipa` into Sideloadly, enter your Apple ID and press **Start**.
+5. On the iPhone, open **Settings › General › VPN & Device Management** and trust your Apple ID.
+6. On iOS 16 or later, also turn on **Settings › Privacy & Security › Developer Mode** (the phone restarts).
+7. Open Cloudtune and sign in with your SoundCloud account.
 
-With a free Apple ID, AltStore and SideStore apps need refreshing every 7 days.
+With a free Apple ID the app expires after 7 days. Sideload it again the same way to renew it.
+
+AltStore, SideStore and TrollStore also work.
 
 ## Windows
 
